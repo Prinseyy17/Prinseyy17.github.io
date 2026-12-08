@@ -25,6 +25,7 @@ Open `js/content.js`:
 |-------------------|----------------|-------|
 | A website         | `websites`     | Drop a screenshot in `assets/img/web/` (square, ~1200 px) |
 | A photo           | `frames`       | `layout`: `feature`, `wide`, `tall` or `standard` |
+| An event shoot    | `events`       | `photos` take a path without the extension: `assets/img/events/x` needs `x.webp` (full) and `x-sm.webp` (thumbnail). The first 5 show on the page, all open in the lightbox |
 | A video           | `reel`         | `type: 'drive'` for a Google Drive link (shared as "Anyone with the link") or `type: 'video'` for an `.mp4` in `assets/videos/` |
 
 Set `published: false` to hide anything without deleting it. Hero counts update automatically.
@@ -39,6 +40,13 @@ The poster series and the Real Lux case study are written directly in `index.htm
 | **GitHub REST** | "Live from GitHub" strip under Live websites, showing recently pushed public repos | No (turn off with `github.enabled: false`, hide repos with `exclude`) |
 | **Web3Forms** | Sends the contact form to your inbox | Yes, free — see below |
 | **Google Drive thumbnails** | Hover previews in the Reel list | No |
+| **Instagram embeds** (`embed.js`) | The PrinsegoesPla section: @yeetmanjones17 posts shown as official Instagram embeds, with Gunpla / Warframe filters | No |
+
+### Adding Instagram posts
+
+In `js/content.js` → `instagram.posts`, add `{ code, date, category, subject, series, quote, by }`.
+`code` is the part after `/p/` in the post link. For a faster, native-looking card, save the photo
+(e.g. `assets/img/instagram/<code>.webp`) and set `image` to that path; the card then uses your file instead of the embed.
 
 ### Turning on the contact form
 

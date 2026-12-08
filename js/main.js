@@ -997,21 +997,185 @@
       requestAnimationFrame(() => pre.classList.add('is-run'));
       const dur = 1400;
       const t0 = performance.now();
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (count) count.textContent = '100';
+        pre.classList.add('is-done');
+        if (lenis) lenis.start();
+        setTimeout(resolve, 380);
+        setTimeout(() => pre.remove(), 1300);
+      };
+      // never let the loader hold the page: if animation frames stall
+      // (e.g. the tab opened in the background), finish on a timer
+      const failsafe = setTimeout(finish, 3500);
       const step = (now) => {
+        if (finished) return;
         const p = Math.min(1, (now - t0) / dur);
         const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         if (count) count.textContent = String(Math.round(eased * 100)).padStart(3, '0');
         if (p < 1) { requestAnimationFrame(step); return; }
         const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-        Promise.race([fontsReady, new Promise((r) => setTimeout(r, 800))]).then(() => {
-          pre.classList.add('is-done');
-          if (lenis) lenis.start();
-          setTimeout(resolve, 380);
-          setTimeout(() => pre.remove(), 1300);
-        });
+        Promise.race([fontsReady, new Promise((r) => setTimeout(r, 800))]).then(() => { clearTimeout(failsafe); finish(); });
       };
       requestAnimationFrame(step);
     });
+  }
+
+  /* ======================================================================
+     17. PrinsegoesPla — Instagram posts (official embed.js, no key needed)
+     ====================================================================== */
+  function initInstagram() {
+    const cfg = D.instagram;
+    const grid = $('#igGrid');
+    if (!cfg || !grid) return;
+    const posts = published(cfg.posts);
+    const section = $('#toybox');
+    if (!posts.length) { if (section) section.hidden = true; return; }
+
+    const filters = $('#igFilters');
+    const more = $('#igMore');
+    const labels = { all: 'All', gunpla: 'Gunpla', warframe: 'Warframe' };
+    const fmtDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    let filter = 'all';
+    let expanded = false;
+    let near = false;
+    let scriptState = 'idle';
+
+    const card = (p) => {
+      const url = `https://www.instagram.com/p/${encodeURIComponent(p.code)}/`;
+      const ext = { href: url, target: '_blank', rel: 'noopener' };
+      const head = h('header', { class: 'ig-card__head' },
+        h('div', { class: 'ig-card__meta' },
+          h('span', { class: 'ig-tag', text: labels[p.category] || p.category || 'Post' }),
+          p.date ? h('time', { datetime: p.date, text: fmtDate.format(new Date(`${p.date}T00:00:00`)) }) : null),
+        h('h4', { text: p.subject || 'Untitled' }),
+        p.series ? h('p', { class: 'ig-card__series', text: p.series }) : null,
+        p.quote ? h('blockquote', { class: 'ig-card__quote' }, `“${p.quote}”`, p.by ? h('cite', { text: `— ${p.by}` }) : null) : null);
+      const media = p.image
+        ? h('a', { class: 'ig-card__img', ...ext, 'data-cursor': 'Open ↗' },
+          h('img', { src: p.image, alt: `${p.subject} — photo by ${cfg.name}`, loading: 'lazy', decoding: 'async' }),
+          h('span', { text: 'View on Instagram ↗' }))
+        : h('blockquote', { class: 'instagram-media ig-fallback', 'data-instgrm-permalink': `${url}?utm_source=ig_embed&utm_campaign=loading`, 'data-instgrm-version': '14' },
+          h('b', { text: 'IG' }),
+          h('a', { ...ext, text: 'View this post on Instagram ↗' }));
+      return h('article', { class: 'ig-card', 'data-cat': p.category || '', 'data-reveal': '' }, head, h('div', { class: 'ig-card__media' }, media));
+    };
+
+    const loadEmbeds = () => {
+      if (!near || !grid.querySelector('blockquote.instagram-media')) return;
+      if (window.instgrm && window.instgrm.Embeds) { window.instgrm.Embeds.process(); return; }
+      if (scriptState !== 'idle') return;
+      scriptState = 'loading';
+      const s = document.createElement('script');
+      s.src = 'https://www.instagram.com/embed.js';
+      s.async = true;
+      s.onload = () => { scriptState = 'ready'; if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process(); };
+      s.onerror = () => { scriptState = 'failed'; };
+      document.body.append(s);
+    };
+
+    const render = () => {
+      const list = posts.filter((p) => filter === 'all' || p.category === filter);
+      const limit = expanded ? list.length : (cfg.showFirst || 6);
+      grid.replaceChildren(...list.slice(0, limit).map(card));
+      if (more) {
+        more.hidden = list.length <= limit;
+        more.firstChild.textContent = `Show all ${list.length} posts `;
+      }
+      observeReveals($$('[data-reveal]', grid));
+      loadEmbeds();
+    };
+
+    if (filters) {
+      const cats = ['all', ...new Set(posts.map((p) => p.category).filter(Boolean))];
+      filters.replaceChildren(...cats.map((c) => {
+        const count = c === 'all' ? posts.length : posts.filter((p) => p.category === c).length;
+        const b = h('button', { type: 'button', 'aria-pressed': String(c === filter), 'data-filter': c }, labels[c] || c, h('span', { text: pad(count) }));
+        b.addEventListener('click', () => {
+          filter = c;
+          expanded = false;
+          $$('button', filters).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          render();
+        });
+        return b;
+      }));
+    }
+    if (more) more.addEventListener('click', () => { expanded = true; render(); });
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([en]) => {
+        if (!en.isIntersecting) return;
+        near = true;
+        io.disconnect();
+        loadEmbeds();
+      }, { rootMargin: '900px 0px' });
+      io.observe(grid);
+    } else near = true;
+
+    // embeds change height as they load — keep scroll-linked effects in sync
+    if (hasGSAP && 'ResizeObserver' in window) {
+      let t;
+      new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => window.ScrollTrigger.refresh(), 250); }).observe(grid);
+    }
+    render();
+  }
+
+  /* ======================================================================
+     18. Event coverage — 5 photos per event, all of them in the lightbox
+     ====================================================================== */
+  function renderEvents() {
+    const list = $('#eventsList');
+    if (!list) return;
+    const items = published(D.events);
+    const section = $('#events');
+    if (!items.length) { if (section) section.hidden = true; return; }
+    list.replaceChildren(...items.map((ev, i) => {
+      const key = `ev-${ev.id || i}`;
+      const photos = ev.photos || [];
+      galleries[key] = photos.map((p, j) => ({ src: `${p.src}.webp`, caption: `${ev.title} · ${pad(j + 1)}`, alt: p.alt }));
+      const shown = photos.slice(0, 5);
+      const extra = photos.length - shown.length;
+      const grid = h('div', { class: 'event__grid' }, ...shown.map((p, j) => h('button', {
+        class: 'event__shot', type: 'button', 'data-lightbox': `${key}:${j}`, 'data-cursor': 'View', 'aria-label': `View ${ev.title} photo ${j + 1} of ${photos.length}`
+      },
+      h('img', { src: `${p.src}-sm.webp`, alt: p.alt || ev.title, loading: 'lazy', decoding: 'async' }),
+      (j === shown.length - 1 && extra > 0) ? h('span', { class: 'event__more', text: `+${extra} more` }) : null)));
+      const info = h('div', { class: 'event__info' },
+        h('span', { class: 'event__n', text: `E.${pad(i + 1)}` }),
+        h('h4', { text: ev.title }),
+        ev.org ? h('p', { class: 'event__org', text: ev.org }) : null,
+        ev.tagline ? h('p', { class: 'event__tag', text: `“${ev.tagline}”` }) : null,
+        ev.description ? h('p', { class: 'event__desc', text: ev.description }) : null,
+        photos.length ? h('button', { class: 'link', type: 'button', 'data-lightbox': `${key}:0`, text: `View all ${photos.length} photos ↗` }) : null);
+      return h('article', { class: 'event', 'data-reveal': '' }, info, grid);
+    }));
+  }
+
+  /* ======================================================================
+     19. Certifications (About)
+     ====================================================================== */
+  function renderCerts() {
+    const box = $('#certs');
+    const list = $('#certsList');
+    const items = published(D.certificates);
+    if (!box || !list || !items.length) return;
+    const fmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    galleries.certs = items.map((c) => ({ src: `${c.image}.webp`, caption: `${c.title} · ${c.issuer}`, alt: `${c.issuer} ${c.title} certificate` }));
+    list.replaceChildren(...items.map((c, i) => {
+      const verify = safeUrl(c.verify);
+      const meta = [c.date ? `Issued ${fmt.format(new Date(`${c.date}T00:00:00`))}` : '', c.id ? `ID ${c.id}` : ''].filter(Boolean).join(' · ');
+      return h('li', { class: 'cert', 'data-reveal': '', style: `--d:${i * 0.06}s` },
+        c.image ? h('button', { class: 'cert__img', type: 'button', 'data-lightbox': `certs:${i}`, 'data-cursor': 'View', 'aria-label': `View the ${c.title} certificate full size` },
+          h('img', { src: `${c.image}-sm.webp`, alt: `${c.issuer} ${c.title} certificate`, width: 640, height: 452, loading: 'lazy', decoding: 'async' })) : h('span'),
+        h('div', null,
+          h('span', { class: 'cert__issuer', text: c.issuer || '' }),
+          h('h3', { text: c.title }),
+          meta ? h('p', { class: 'cert__meta', text: meta }) : null,
+          verify ? h('a', { class: 'link', href: verify, target: '_blank', rel: 'noopener', text: 'Verify credential ↗' }) : null));
+    }));
+    box.hidden = false;
   }
 
   /* ======================================================================
@@ -1020,6 +1184,8 @@
   renderWebsites();
   renderFrames();
   renderReel();
+  renderEvents();
+  renderCerts();
   renderStats();
   $$('[data-split]').forEach(splitWords);
 
@@ -1036,6 +1202,7 @@
   initCopy();
   initForm();
   initReveals();
+  initInstagram();
   initMarquee();
   initSeriesFallback();
   initScrollFX();

@@ -174,6 +174,11 @@
             <div class="tool" data-reveal style="--d:.3s"><h3>Approach</h3><p>Problem Solving, Collaboration, Client Communication, Project Planning</p></div>
           </div>
         </div>
+
+        <div class="certs" id="certs" hidden>
+          <p class="eyebrow">Certifications</p>
+          <ul class="certs__list" id="certsList"></ul>
+        </div>
       </div>
 
       <aside class="about__side">
@@ -527,7 +532,7 @@
           <p class="eyebrow eyebrow--teal">Web development · Build log</p>
           <h2 class="h-xl" data-split>Live <em class="teal">websites.</em></h2>
         </div>
-        <p data-reveal>Selected websites from idea to published experience — storefronts, a business profile and a service site. Each title links to the live build.</p>
+        <p data-reveal>Selected websites from idea to published experience — a B2B trade catalogue, storefronts, a business profile and a service site. Each title links to the live build.</p>
       </div>
 
       <div class="sites" id="sitesList"></div>
@@ -558,7 +563,7 @@
           <h2 class="h-xl" data-split>Frames</h2>
           <p class="lede" data-reveal>A living proof sheet of scenes, details and light gathered around Dubai — usually early morning or just before sunset, when the light is worth chasing.</p>
           <p data-reveal><a class="link" href="https://www.instagram.com/yeetmanjones17/" target="_blank" rel="noopener">More on Instagram — @yeetmanjones17 ↗</a></p>
-          <p class="mono-note" data-reveal>PRINSEGOESPLA · E-photography, toy photography</p>
+          <p class="mono-note" data-reveal><a href="#toybox">PRINSEGOESPLA · E-photography, toy photography ↓</a></p>
         </div>
 
         <aside class="light-report" id="lightReport" aria-label="Live light report for Dubai" data-reveal>
@@ -601,6 +606,37 @@
           <p data-reveal>Coastline, palms, sky and small details — shot around Dubai and wherever the camera goes next. Tap any frame to view it full size.</p>
         </div>
         <div class="proof__grid" id="proofGrid"></div>
+      </div>
+    </section>
+
+    <section class="section events is-dark" id="events">
+      <div class="wrap">
+        <div class="split-head">
+          <div>
+            <p class="eyebrow">Event coverage</p>
+            <h3 class="h-lg" data-split>On the <em>ground.</em></h3>
+          </div>
+          <p data-reveal>Stage builds, booths, trophy tables and the rooms they fill — coverage from an institute’s foundation day, a year-end gala and community sports.</p>
+        </div>
+        <div class="events__list" id="eventsList"></div>
+      </div>
+    </section>
+
+    <section class="section toybox" id="toybox">
+      <div class="wrap">
+        <div class="split-head">
+          <div>
+            <p class="eyebrow">Side project · E-photography &amp; toy photography</p>
+            <h3 class="h-lg" data-split>Prinsegoes<em>Pla.</em></h3>
+          </div>
+          <p data-reveal>Warframe screenshots and plastic robots — Gunpla kits posed and photographed, each captioned with a line from the pilot who flies it. Straight from Instagram.</p>
+        </div>
+        <div class="toybox__bar" data-reveal>
+          <div class="filter" id="igFilters" role="group" aria-label="Filter posts"></div>
+          <a class="link" href="https://www.instagram.com/yeetmanjones17/" target="_blank" rel="noopener">Follow @yeetmanjones17 ↗</a>
+        </div>
+        <div class="ig-grid" id="igGrid" aria-live="polite"></div>
+        <div class="toybox__more"><button class="btn" type="button" id="igMore" hidden>Show all posts <span aria-hidden="true">↓</span></button></div>
       </div>
     </section>
   </div>
